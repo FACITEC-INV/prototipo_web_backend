@@ -12,6 +12,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.dto.ResponseDto;
+import py.edu.facitec.pinv01_267.pinv01_267_ws.util.TokenConstants;
 
 @Component
 public class CustomAuthenticationEntryPoint implements AuthenticationEntryPoint{
@@ -19,10 +20,15 @@ public class CustomAuthenticationEntryPoint implements AuthenticationEntryPoint{
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response,
             AuthenticationException authException) throws IOException, ServletException {
-        
+
+        Object authError = request.getAttribute(TokenConstants.AUTH_ERROR_ATTRIBUTE);
+        String code = authError instanceof String
+            ? (String) authError
+            : TokenConstants.TOKEN_INVALID;
+
         ResponseDto<String> error = ResponseDto.<String>builder()
             .success(false)
-            .response("No autorizado. Token inválido o ausente.")
+            .response(code)
             .build();
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         response.setContentType("application/json");

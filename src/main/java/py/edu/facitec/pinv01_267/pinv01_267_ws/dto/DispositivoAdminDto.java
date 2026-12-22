@@ -11,4 +11,5 @@ public class DispositivoAdminDto {
     private String ubicacion;
     private int intervaloActualizacion;
     private LocalDateTime ultimaConexion;
+    private String token;
 }

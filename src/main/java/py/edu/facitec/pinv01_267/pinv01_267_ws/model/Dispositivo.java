@@ -25,6 +25,8 @@ public class Dispositivo {
   @Column(nullable = false)
   private int intervaloActualizacion;
   private LocalDateTime ultimaConexion;
+  @Column(length = 1024)
+  private String deviceToken;
   
 
 }

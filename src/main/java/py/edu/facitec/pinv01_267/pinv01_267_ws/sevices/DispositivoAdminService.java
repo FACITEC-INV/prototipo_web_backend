@@ -13,6 +13,7 @@ import py.edu.facitec.pinv01_267.pinv01_267_ws.dto.DispositivoAdminDto;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.exception.EntityNotFoundException;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.model.Dispositivo;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.repository.DispositivoRepository;
+import py.edu.facitec.pinv01_267.pinv01_267_ws.util.JwtUtil;
 
 @Service
 @Transactional
@@ -21,12 +22,47 @@ public class DispositivoAdminService extends BaseService<Dispositivo, Dispositiv
   @Autowired
   private DispositivoRepository disRep;
 
+  @Autowired
+  private JwtUtil jwtUtil;
+
   public DispositivoAdminService() {
     super(Dispositivo.class, DispositivoAdminDto.class);
   }
 
+  @Override
+  protected DispositivoAdminDto convertToDto(Dispositivo dispositivo) {
+    DispositivoAdminDto dto = super.convertToDto(dispositivo);
+    dto.setId(dispositivo.getId() == null ? null : dispositivo.getId().toString());
+    dto.setToken(dispositivo.getDeviceToken());
+    return dto;
+  }
+
+  @Override
+  protected Dispositivo convertToEntity(DispositivoAdminDto dto) {
+    Dispositivo dispositivo = super.convertToEntity(dto);
+    dispositivo.setId(dto.getId() == null || dto.getId().isBlank()
+        ? null
+        : UUID.fromString(dto.getId()));
+    // El token lo decide el servicio: nunca se acepta el que envía el cliente.
+    dispositivo.setDeviceToken(null);
+    return dispositivo;
+  }
+
   public DispositivoAdminDto save(DispositivoAdminDto dispositivoDto) {
-    Dispositivo saved = disRep.save(convertToEntity(dispositivoDto));
+    boolean esAlta = dispositivoDto.getId() == null || dispositivoDto.getId().isBlank();
+    Dispositivo entidad = convertToEntity(dispositivoDto);
+
+    if (!esAlta) {
+      entidad.setDeviceToken(getById(UUID.fromString(dispositivoDto.getId())).getDeviceToken());
+    }
+
+    Dispositivo saved = disRep.save(entidad);
+
+    if (esAlta) {
+      saved.setDeviceToken(jwtUtil.generateDeviceToken(saved.getId()));
+      saved = disRep.save(saved);
+    }
+
     return convertToDto(saved);
   }
 
@@ -49,6 +85,25 @@ public class DispositivoAdminService extends BaseService<Dispositivo, Dispositiv
     Dispositivo disp = disRep.findById(dispositivoId)
         .orElseThrow(() -> new EntityNotFoundException("Dispositivo no registrado"));
     return disp;
+  }
+
+  /** Carga el dispositivo bloqueando su fila hasta el fin de la transacción actual. */
+  public Dispositivo getByIdForUpdate(UUID dispositivoId) {
+    return disRep.findByIdForUpdate(dispositivoId)
+        .orElseThrow(() -> new EntityNotFoundException("Dispositivo no registrado"));
+  }
+
+  public boolean exists(UUID dispositivoId) {
+    return disRep.existsById(dispositivoId);
+  }
+
+  /** Emite una nueva credencial y reemplaza la persistida. Solo la usa el refresh. */
+  public String rotateDeviceToken(UUID dispositivoId) {
+    Dispositivo dispositivo = getById(dispositivoId);
+    String nuevoToken = jwtUtil.generateDeviceToken(dispositivoId);
+    dispositivo.setDeviceToken(nuevoToken);
+    disRep.save(dispositivo);
+    return nuevoToken;
   }
 
   // TODO: Enviar el id al dispositivo para la primera conexión

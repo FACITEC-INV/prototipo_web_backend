@@ -11,6 +11,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.dto.ResponseDto;
+import py.edu.facitec.pinv01_267.pinv01_267_ws.util.TokenConstants;
 
 
 @Component
@@ -22,7 +23,7 @@ public class CustomAccessDeniedHandler implements AccessDeniedHandler {
             throws IOException, ServletException {
         ResponseDto<String> error = ResponseDto.<String>builder()
             .success(false)
-            .response("Acceso denegado. No tiene permisos para este recurso.")
+            .response(TokenConstants.ACCESS_DENIED)
             .build();
 
         response.setStatus(HttpServletResponse.SC_FORBIDDEN);

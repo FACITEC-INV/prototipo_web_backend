@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -14,7 +15,10 @@ import org.springframework.web.bind.annotation.RestController;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.dto.LecturasReveicedDto;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.dto.PromedioLecturaDto;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.dto.ResponseDto;
+import py.edu.facitec.pinv01_267.pinv01_267_ws.exception.BadRequestException;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.sevices.LecturaService;
+import py.edu.facitec.pinv01_267.pinv01_267_ws.util.DeviceOwnershipVerifier;
+import py.edu.facitec.pinv01_267.pinv01_267_ws.util.ReadingBatchConstants;
 
 @RestController
 @RequestMapping(path = "/api/lecturas")
@@ -23,19 +27,22 @@ public class LecturaController {
   @Autowired
   LecturaService lecServ;
 
+  @Autowired
+  DeviceOwnershipVerifier verificador;
+
   @PostMapping("/add")
-  public ResponseEntity<ResponseDto<String>> add(@RequestBody LecturasReveicedDto lecReq) {
-    try {
-      lecServ.addService(lecReq);
-      return ResponseEntity.ok(
-          ResponseDto.<String>builder()
-              .success(true)
-              .response("Guardado correcto")
-              .build());
-    } catch (Exception e) {
-      e.printStackTrace();
-      return null;
+  public ResponseEntity<ResponseDto<String>> add(
+      @RequestBody LecturasReveicedDto lecReq, Authentication authentication) {
+    if (lecReq == null) {
+      throw new BadRequestException(ReadingBatchConstants.LOTE_INVALIDO);
     }
+    verificador.verify(authentication, lecReq.getDispositivoId());
+    String estado = lecServ.addService(lecReq);
+    return ResponseEntity.ok(
+        ResponseDto.<String>builder()
+            .success(true)
+            .response(estado)
+            .build());
   }
 
   /**

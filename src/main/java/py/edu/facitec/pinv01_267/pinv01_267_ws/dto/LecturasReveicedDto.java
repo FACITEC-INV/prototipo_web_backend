@@ -8,6 +8,7 @@ import lombok.Data;
 public class LecturasReveicedDto {
 
   private String dispositivoId;
+  private String loteId;
   private List<LecturaDto> lecturas;
 
 }

@@ -1,7 +1,9 @@
 package py.edu.facitec.pinv01_267.pinv01_267_ws.model;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -20,7 +22,8 @@ import lombok.Data;
   name = "lecturas",
   indexes = {
     @Index(name = "idx_fecha", columnList = "fecha"),
-    @Index(name = "idx_dispositivo", columnList = "dispositivo_id")
+    @Index(name = "idx_dispositivo", columnList = "dispositivo_id"),
+    @Index(name = "idx_dispositivo_lote", columnList = "dispositivo_id, lote_id")
   }
 )
 public class Lectura {
@@ -31,6 +34,9 @@ public class Lectura {
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(nullable = false)
   private Dispositivo dispositivo;
+
+  @Column(name = "lote_id")
+  private UUID loteId;
 
   private double ph;
   private double od;
