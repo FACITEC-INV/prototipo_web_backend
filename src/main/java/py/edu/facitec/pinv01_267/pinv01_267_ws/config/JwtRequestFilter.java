@@ -1,15 +1,19 @@
 package py.edu.facitec.pinv01_267.pinv01_267_ws.config;
 
 import java.io.IOException;
+import java.util.List;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import io.jsonwebtoken.ExpiredJwtException;
 import io.micrometer.common.lang.NonNull;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -17,6 +21,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.sevices.UserDetailsServiceImpl;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.util.JwtUtil;
+import py.edu.facitec.pinv01_267.pinv01_267_ws.util.TokenConstants;
 
 @Component
 public class JwtRequestFilter extends OncePerRequestFilter {
@@ -26,37 +31,74 @@ public class JwtRequestFilter extends OncePerRequestFilter {
     private UserDetailsServiceImpl userDetailsService;
 
     @Override
+    protected boolean shouldNotFilter(@NonNull HttpServletRequest request) {
+        return localPath(request).equals(TokenConstants.REFRESH_PATH);
+    }
+
+    @Override
     protected void doFilterInternal(
-            @NonNull HttpServletRequest request, 
+            @NonNull HttpServletRequest request,
             @NonNull HttpServletResponse response,
             @NonNull FilterChain chain
         ) throws ServletException, IOException {
 
         final String authHeader = request.getHeader("Authorization");
-        String username = null;
-        String jwt = null;
+        String jwt = (authHeader != null && authHeader.startsWith("Bearer "))
+            ? authHeader.substring(7)
+            : null;
 
-        if (authHeader != null && authHeader.startsWith("Bearer ")) {
-            jwt = authHeader.substring(7);
+        if (jwt != null && SecurityContextHolder.getContext().getAuthentication() == null) {
             try {
-                username = jwtUtil.extractUsername(jwt);
+                if (jwtUtil.isDeviceToken(jwt)) {
+                    autenticarDispositivo(jwt, request);
+                } else if (isDeviceTransaction(request)) {
+                    request.setAttribute(TokenConstants.AUTH_ERROR_ATTRIBUTE, TokenConstants.TOKEN_INVALID);
+                } else {
+                    autenticarUsuario(jwt, request);
+                }
+            } catch (ExpiredJwtException e) {
+                request.setAttribute(TokenConstants.AUTH_ERROR_ATTRIBUTE, TokenConstants.TOKEN_EXPIRED);
             } catch (Exception e) {
-                logger.warn("Token inválido: " + e.getMessage());
-            }
-        }
-
-        if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-            if (jwtUtil.validateToken(jwt, userDetails)) {
-                UsernamePasswordAuthenticationToken authToken =
-                        new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
-
-                authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                SecurityContextHolder.getContext().setAuthentication(authToken);
+                request.setAttribute(TokenConstants.AUTH_ERROR_ATTRIBUTE, TokenConstants.TOKEN_INVALID);
             }
         }
 
         chain.doFilter(request, response);
     }
-}
 
+    private void autenticarDispositivo(String jwt, HttpServletRequest request) {
+        jwtUtil.validateDeviceToken(jwt);
+        UUID dispositivoId = jwtUtil.extractDeviceId(jwt);
+        UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
+                dispositivoId.toString(),
+                null,
+                List.of(new SimpleGrantedAuthority(TokenConstants.ROLE_DEVICE)));
+        authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+        SecurityContextHolder.getContext().setAuthentication(authToken);
+    }
+
+    private void autenticarUsuario(String jwt, HttpServletRequest request) {
+        String username = jwtUtil.extractUsername(jwt);
+        UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+        if (jwtUtil.validateToken(jwt, userDetails)) {
+            UsernamePasswordAuthenticationToken authToken =
+                    new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+            authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+            SecurityContextHolder.getContext().setAuthentication(authToken);
+        }
+    }
+
+    private boolean isDeviceTransaction(HttpServletRequest request) {
+        String path = localPath(request);
+        String method = request.getMethod();
+        return ("GET".equals(method) && path.startsWith("/api/sync/"))
+            || ("POST".equals(method) && ("/api/sync/status".equals(path)
+                || "/api/lecturas/add".equals(path)));
+    }
+
+    private String localPath(HttpServletRequest request) {
+        String contextPath = request.getContextPath();
+        String uri = request.getRequestURI();
+        return uri.startsWith(contextPath) ? uri.substring(contextPath.length()) : uri;
+    }
+}

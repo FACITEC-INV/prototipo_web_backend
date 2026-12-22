@@ -9,6 +9,8 @@ import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 
+import py.edu.facitec.pinv01_267.pinv01_267_ws.util.TokenConstants;
+
 @Configuration
 public class SwaggerConfig {
 
@@ -37,7 +39,7 @@ public class SwaggerConfig {
             path.equals("/api/auth/login") ||
             path.equals("/api/suscripciones/save") ||
             path.equals("/api/lecturas/add") ||
-            path.startsWith("/api/sync/")
+            (path.startsWith("/api/sync/") && !path.equals(TokenConstants.REFRESH_PATH))
           );
       }
       if (openApi.getComponents() != null && openApi.getComponents().getSchemas() != null) {
@@ -45,7 +47,9 @@ public class SwaggerConfig {
             .removeIf(schemaName -> !schemaName.equals("ResponseDtoListPromedioLecturaDto") &&
                 !schemaName.equals("PromedioLecturaDto") &&
                 !schemaName.equals("ResponseDtoListDispositivoDto") &&
-                !schemaName.equals("DispositivoDto")
+                !schemaName.equals("DispositivoDto") &&
+                !schemaName.equals("RefreshTokenRequestDto") &&
+                !schemaName.equals("ResponseDtoString")
             );
       }
     };

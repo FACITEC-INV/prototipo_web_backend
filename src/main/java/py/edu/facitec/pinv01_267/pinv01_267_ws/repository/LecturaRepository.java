@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -11,6 +12,21 @@ import py.edu.facitec.pinv01_267.pinv01_267_ws.dto.PromedioLecturaDto;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.model.Lectura;
 
 public interface LecturaRepository extends JpaRepository<Lectura, Long> {
+
+  @Query("SELECT COUNT(l) FROM Lectura l " +
+          "WHERE l.dispositivo.id = :dispositivoId AND l.loteId = :loteId")
+  long countByDispositivoIdAndLoteId(
+      @Param("dispositivoId") UUID dispositivoId,
+      @Param("loteId") UUID loteId
+  );
+
+  @Modifying(flushAutomatically = true)
+  @Query("DELETE FROM Lectura l " +
+          "WHERE l.dispositivo.id = :dispositivoId AND l.loteId = :loteId")
+  int deleteByDispositivoIdAndLoteId(
+      @Param("dispositivoId") UUID dispositivoId,
+      @Param("loteId") UUID loteId
+  );
   // Averages by hour
   @Query("SELECT new py.edu.facitec.pinv01_267.pinv01_267_ws.dto.PromedioLecturaDto(" +
           "YEAR(l.fecha), MONTH(l.fecha), DAY(l.fecha), HOUR(l.fecha), " +

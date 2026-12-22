@@ -15,6 +15,7 @@ import py.edu.facitec.pinv01_267.pinv01_267_ws.exception.BadRequestException;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.model.Dispositivo;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.model.Lectura;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.repository.LecturaRepository;
+import py.edu.facitec.pinv01_267.pinv01_267_ws.util.ReadingBatchConstants;
 
 @Service
 public class LecturaService extends BaseService<Lectura, LecturaDto> {
@@ -33,19 +34,40 @@ public class LecturaService extends BaseService<Lectura, LecturaDto> {
   // TODO: enviar la fecha de la última lectura para sincronización
 
   @Transactional
-  public void addService(LecturasReveicedDto lecReq) {
-    if (lecReq.getLecturas() == null || lecReq.getLecturas().isEmpty()) {
-      throw new BadRequestException("No hay datos de lecturas");
+  public String addService(LecturasReveicedDto lecReq) {
+    if (lecReq == null || lecReq.getLoteId() == null || lecReq.getLoteId().isBlank()
+        || lecReq.getLecturas() == null || lecReq.getLecturas().isEmpty()) {
+      throw new BadRequestException(ReadingBatchConstants.LOTE_INVALIDO);
     }
 
-    UUID dispositivoId = UUID.fromString(lecReq.getDispositivoId());
-    Dispositivo disp = dispSer.getById(dispositivoId);
+    UUID loteId;
+    UUID dispositivoId;
+    try {
+      loteId = UUID.fromString(lecReq.getLoteId());
+      dispositivoId = UUID.fromString(lecReq.getDispositivoId());
+    } catch (IllegalArgumentException | NullPointerException e) {
+      throw new BadRequestException(ReadingBatchConstants.LOTE_INVALIDO);
+    }
+
+    Dispositivo disp = dispSer.getByIdForUpdate(dispositivoId);
+    long existentes = lecturaRepository.countByDispositivoIdAndLoteId(dispositivoId, loteId);
+    String estado = ReadingBatchConstants.LOTE_GUARDADO;
+
+    if (existentes > 0) {
+      if (existentes == lecReq.getLecturas().size()) {
+        dispSer.lastConectionUpdate(disp);
+        return estado;
+      }
+      lecturaRepository.deleteByDispositivoIdAndLoteId(dispositivoId, loteId);
+      estado = ReadingBatchConstants.LOTE_ACTUALIZADO;
+    }
 
     int BATCH_SIZE = 50;
     int iteration = 0;
     for (LecturaDto lecDto : lecReq.getLecturas()) {
       Lectura lec = convertToEntity(lecDto);
       lec.setDispositivo(disp);
+      lec.setLoteId(loteId);
       entity.persist(lec);
       iteration++;
       if (iteration % BATCH_SIZE == 0) {
@@ -57,6 +79,7 @@ public class LecturaService extends BaseService<Lectura, LecturaDto> {
     entity.flush();
     entity.clear();
     dispSer.lastConectionUpdate(disp);
+    return estado;
   }
 
   public List<PromedioLecturaDto> getAverages(Integer year, Integer month, Integer day, String ubicacion) {

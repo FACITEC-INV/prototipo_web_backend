@@ -18,11 +18,11 @@ Esta aplicación, `pinv01_267_ws`, es el cerebro del sistema. Construida con **J
 ### Características Principales
 
 *   **Gestión de Dispositivos:** Permite registrar y administrar los dispositivos de monitoreo IoT desplegados.
-*   **Recepción de Lecturas:** Ofrece un endpoint robusto para que los dispositivos envíen los datos recolectados (pH, oxígeno disuelto, temperatura, etc.) de forma masiva y eficiente, utilizando procesamiento por lotes (batch processing).
+*   **Recepción de Lecturas:** Ofrece un endpoint robusto para que los dispositivos envíen los datos recolectados (pH, oxígeno disuelto, temperatura, etc.) de forma masiva y eficiente, utilizando procesamiento por lotes (batch processing) identificados por un `loteId` para evitar duplicados en reintentos.
 *   **Consulta de Datos:** Expone endpoints públicos para consultar promedios de lecturas, permitiendo filtrar por ubicación y granularidad temporal (hora, día, mes).
 *   **Gestión de Usuarios:** Implementa un sistema de administración de usuarios con roles (`ROOT`, `ADMIN`) para el manejo del sistema.
 *   **Gestión de Suscripciones:** Permite a los interesados suscribirse para recibir futuras notificaciones o informes.
-*   **Seguridad:** La comunicación está securizada mediante autenticación basada en JSON Web Tokens (JWT). Las rutas de administración están debidamente protegidas.
+*   **Seguridad:** La comunicación está securizada mediante autenticación basada en JSON Web Tokens (JWT). Las rutas de administración están protegidas con tokens de usuario y las transacciones de dispositivo con tokens JWT emitidos por dispositivo.
 *   **Documentación de API:** La API está autodocumentada y es explorable a través de una interfaz de Swagger UI.
 
 ## Tecnologías Utilizadas
@@ -56,8 +56,89 @@ La documentación completa y explorable de los endpoints públicos se puede cons
 *   `GET /api/dispositivos/all`: Retorna una lista pública de los dispositivos de monitoreo.
 *   `GET /api/lecturas/promedios`: Retorna promedios de lecturas. Requiere parámetros `ubicacion`, `year`, y opcionalmente `month` y `day`.
 *   `POST /api/suscripciones/save`: Permite a un usuario crear una nueva suscripción.
-*   `POST /api/lecturas/add`: (Uso interno) Endpoint para que los dispositivos IoT envíen sus datos.
-*   `/api/admin/**`: Endpoints para la administración de usuarios, dispositivos y suscripciones. Requieren un token JWT con los permisos adecuados.
+*   `POST /api/lecturas/add`: Endpoint para que los dispositivos IoT envíen sus datos en un lote identificado por `loteId`. Requiere `Authorization: Bearer <JWT del dispositivo>`. Ver contrato de ingesta idempotente más abajo.
+*   `GET /api/sync/{id}`: Consulta de un dispositivo. Requiere `Authorization: Bearer <JWT del dispositivo>` y que `{id}` sea el mismo dispositivo del token.
+*   `POST /api/sync/status`: Envío de diagnóstico. Requiere `Authorization: Bearer <JWT del dispositivo>` y que `dispositivo_id` del body coincida con el token.
+*   `POST /api/sync/refresh-token`: Renueva el JWT del dispositivo. Público; valida el token anterior (vigente o vencido) y rota el token persistido. Ver contrato más abajo.
+*   `/api/admin/**`: Endpoints para la administración de usuarios, dispositivos y suscripciones. Requieren un token JWT de usuario con los permisos adecuados.
+
+### Autenticación de dispositivos
+
+Al crear un dispositivo desde `/api/admin/dispositivos/save`, la respuesta incluye el campo `token` con el JWT asignado. Ese token queda persistido en la columna `dispositivos.device_token` y **no** se regenera al actualizar los datos del dispositivo; solo cambia al renovarlo explícitamente.
+
+Errores de las transacciones de dispositivo:
+
+| Situación | HTTP | `response` |
+| --------- | ---- | ---------- |
+| Token vencido (firma válida) | 401 | `TOKEN_EXPIRED` |
+| Token ausente, inválido o de usuario | 401 | `TOKEN_INVALID` |
+| El ID del token no coincide con el de la petición | 403 | `ACCESS_DENIED` |
+
+Todas las respuestas de error usan `success=false`.
+
+#### Renovación del token
+
+```http
+POST /api/sync/refresh-token
+Authorization: Bearer <JWT anterior, puede estar vencido>
+Content-Type: application/json
+
+{
+  "dispositivoId": "11111111-1111-1111-1111-111111111111"
+}
+```
+
+Respuesta correcta (`200`):
+
+```json
+{
+  "success": true,
+  "response": "<nuevo JWT>"
+}
+```
+
+El `dispositivoId` del body debe coincidir con el `subject` del token y con un dispositivo existente. Si la firma es inválida, el dispositivo no existe o falta la cabecera, la respuesta es `401` con `response=TOKEN_INVALID`; si el ID del body no coincide con el del token, es `403` con `response=ACCESS_DENIED`. El token anterior deja de estar vigente porque se guarda el nuevo en `device_token`.
+
+Los endpoints públicos `GET /api/dispositivos/all` y `GET /api/lecturas/promedios` no requieren credencial de dispositivo.
+
+### Ingesta idempotente de lecturas
+
+`POST /api/lecturas/add` recibe un lote completo identificado por `loteId`, un UUID generado por el dispositivo que debe reutilizarse en cada reintento del mismo lote:
+
+```http
+POST /api/lecturas/add
+Authorization: Bearer <JWT del dispositivo>
+Content-Type: application/json
+
+{
+  "dispositivoId": "11111111-1111-1111-1111-111111111111",
+  "loteId": "22222222-2222-2222-2222-222222222222",
+  "lecturas": [
+    {
+      "ph": 7.1,
+      "od": 8.2,
+      "con": 120.5,
+      "tsd": 25.4,
+      "tur": 3.1,
+      "tem": 21.2,
+      "fecha": "2026-12-22T10:00:00"
+    }
+  ]
+}
+```
+
+Reglas de procesamiento:
+
+| Situación | HTTP | `response` |
+| --------- | ---- | ---------- |
+| Lote nuevo | 200 | `LOTE_GUARDADO` |
+| El mismo `(dispositivo, loteId)` ya existe y la cantidad de lecturas coincide | 200 | `LOTE_GUARDADO` (no se modifica nada) |
+| El mismo `(dispositivo, loteId)` ya existe y la cantidad de lecturas difiere | 200 | `LOTE_ACTUALIZADO` (se descartan las lecturas anteriores del lote y se guardan las enviadas) |
+| Falta `loteId`, no es un UUID válido o `lecturas` está vacío | 400 | `LOTE_INVALIDO` |
+
+Todas las respuestas usan `success=true` para los estados `LOTE_GUARDADO`/`LOTE_ACTUALIZADO` y `success=false` para los errores. La ingesta se ejecuta en una sola transacción y bloquea la fila del dispositivo para serializar sus envíos; otros dispositivos pueden procesar sus lotes en paralelo. Ante un error 5xx o un timeout, el dispositivo debe reintentar con el mismo `loteId`.
+
+> Nota de migración: al iniciar la aplicación se ejecuta un backfill idempotente que genera el JWT de los dispositivos preexistentes con `device_token` nulo. No rota tokens ya emitidos. Las actualizaciones normales tampoco los crean ni los cambian. Las lecturas históricas quedan con `lote_id` nulo y no participan en la reconciliación de lotes.
 
 ## Configuración
 
@@ -73,7 +154,8 @@ La configuración de la aplicación se gestiona a través de variables de entorn
 | `DB_USER`                | Usuario para la conexión a la base de datos.                                |
 | `DB_USER_PASSWORD`       | Contraseña para la conexión a la base de datos.                             |
 | `JWT_SECRET`             | Secreto de 256 bits (en Base64) para firmar los tokens JWT.                  |
-| `JWT_EXP`                | Tiempo de expiración del token JWT en milisegundos.                         |
+| `JWT_EXP`                | Tiempo de expiración del token JWT de usuario en milisegundos.              |
+| `DEVICES_JWT_EXP`        | Tiempo de expiración del token JWT de dispositivo en milisegundos.          |
 | `ROOT_USERNAME`          | Nombre de usuario para el superusuario que se crea al iniciar la aplicación.|
 | `ROOT_PASS`              | Contraseña para dicho superusuario.                                         |
 | `FRAME_OPTIONS`          | Configuración de la cabecera `X-Frame-Options` (`deny`, `sameOrigin`).      |
