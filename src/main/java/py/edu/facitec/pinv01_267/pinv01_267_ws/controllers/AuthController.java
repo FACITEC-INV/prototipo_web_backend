@@ -8,20 +8,20 @@ import org.springframework.web.bind.annotation.*;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.dto.AuthRequestDto;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.dto.ResponseDto;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.dto.UserDto;
-import py.edu.facitec.pinv01_267.pinv01_267_ws.sevices.UserService;
+import py.edu.facitec.pinv01_267.pinv01_267_ws.services.UserService;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.util.JwtUtil;
 
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
 
-    @Autowired 
+    @Autowired
     private AuthenticationManager authManager;
 
-    @Autowired 
+    @Autowired
     private UserService userService;
 
-    @Autowired 
+    @Autowired
     private JwtUtil jwtUtil;
 
     @PostMapping("/login")

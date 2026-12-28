@@ -9,8 +9,8 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 
-import py.edu.facitec.pinv01_267.pinv01_267_ws.model.Dispositivo;
-import py.edu.facitec.pinv01_267.pinv01_267_ws.repository.DispositivoRepository;
+import py.edu.facitec.pinv01_267.pinv01_267_ws.model.Device;
+import py.edu.facitec.pinv01_267.pinv01_267_ws.repository.DeviceRepository;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.util.JwtUtil;
 
 /**
@@ -24,21 +24,21 @@ public class DeviceTokenBackfillRunner implements ApplicationRunner {
   private static final Logger log = LoggerFactory.getLogger(DeviceTokenBackfillRunner.class);
 
   @Autowired
-  private DispositivoRepository disRep;
+  private DeviceRepository deviceRepository;
 
   @Autowired
   private JwtUtil jwtUtil;
 
   @Override
   public void run(ApplicationArguments args) {
-    List<Dispositivo> sinToken = disRep.findByDeviceTokenIsNull();
+    List<Device> sinToken = deviceRepository.findByDeviceTokenIsNull();
     if (sinToken.isEmpty()) {
       return;
     }
 
-    sinToken.forEach(dispositivo ->
-        dispositivo.setDeviceToken(jwtUtil.generateDeviceToken(dispositivo.getId())));
-    disRep.saveAll(sinToken);
+    sinToken.forEach(device ->
+        device.setDeviceToken(jwtUtil.generateDeviceToken(device.getId())));
+    deviceRepository.saveAll(sinToken);
     log.info("Backfill de JWT: se generó el token de {} dispositivo(s) preexistente(s)",
         sinToken.size());
   }

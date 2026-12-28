@@ -6,6 +6,7 @@ import lombok.Data;
 public class UserDto {
     private long id;
     private String username;
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
     private String password;
     private String fullName;
     private String role;

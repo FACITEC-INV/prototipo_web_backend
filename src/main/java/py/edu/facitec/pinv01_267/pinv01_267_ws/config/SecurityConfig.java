@@ -47,9 +47,9 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.POST, TokenConstants.REFRESH_PATH).permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/sync/**").hasAuthority(TokenConstants.ROLE_DEVICE)
-                .requestMatchers(HttpMethod.POST, "/api/sync/status", "/api/lecturas/add").hasAuthority(TokenConstants.ROLE_DEVICE)
+                .requestMatchers(HttpMethod.POST, "/api/sync/status", "/api/lecturas/add", "/api/readings/add").hasAuthority(TokenConstants.ROLE_DEVICE)
                 .requestMatchers("/api/admin/**").authenticated()
-                .requestMatchers(HttpMethod.GET, "/api/dispositivos/all", "/api/lecturas/promedios").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/dispositivos/all", "/api/lecturas/promedios", "/api/devices/all", "/api/readings/averages", "/api/readings/promedios").permitAll()
                 .anyRequest().permitAll()
             );
         http.exceptionHandling(ex -> ex
@@ -57,7 +57,7 @@ public class SecurityConfig {
                 .accessDeniedHandler(accessDeniedHandler)
             );
         http.addFilterBefore(jwtRequestFilter, UsernamePasswordAuthenticationFilter.class);
-        
+
         http.cors(cors -> cors.configurationSource(request -> {
             CorsConfiguration configuration = new CorsConfiguration();
             configuration.setAllowedOrigins(Arrays.asList("*"));
@@ -74,7 +74,7 @@ public class SecurityConfig {
                 default -> throw new IllegalArgumentException("Invalid value for app.security.frame-options");
             }
         });
-        
+
         return http.build();
     }
 
@@ -88,5 +88,5 @@ public class SecurityConfig {
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
-    
+
 }

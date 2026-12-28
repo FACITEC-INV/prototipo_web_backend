@@ -19,7 +19,7 @@ public class SwaggerConfig {
   @Bean
   public OpenAPI customOpenAPI() {
     return new OpenAPI()
-        .info(new Info().title("API con Seguridad").version("1.0"))
+        .info(new Info().title("Water Quality Monitoring API").version("1.0"))
         .addSecurityItem(new SecurityRequirement().addList(SECURITY_SCHEME_NAME))
         .components(
             new io.swagger.v3.oas.models.Components()
@@ -38,16 +38,19 @@ public class SwaggerConfig {
         openApi.getPaths().keySet().removeIf(path -> path.startsWith("/api/admin/") ||
             path.equals("/api/auth/login") ||
             path.equals("/api/suscripciones/save") ||
+            path.equals("/api/subscriptions/save") ||
             path.equals("/api/lecturas/add") ||
+            path.equals("/api/readings/add") ||
             (path.startsWith("/api/sync/") && !path.equals(TokenConstants.REFRESH_PATH))
           );
       }
       if (openApi.getComponents() != null && openApi.getComponents().getSchemas() != null) {
         openApi.getComponents().getSchemas().keySet()
-            .removeIf(schemaName -> !schemaName.equals("ResponseDtoListPromedioLecturaDto") &&
-                !schemaName.equals("PromedioLecturaDto") &&
-                !schemaName.equals("ResponseDtoListDispositivoDto") &&
-                !schemaName.equals("DispositivoDto") &&
+            .removeIf(schemaName -> !schemaName.equals("ResponseDtoListReadingAverageDto") &&
+                !schemaName.equals("ReadingAverageDto") &&
+                !schemaName.equals("ResponseDtoListDeviceDto") &&
+                !schemaName.equals("DeviceDto") &&
+                !schemaName.equals("ApiError") &&
                 !schemaName.equals("RefreshTokenRequestDto") &&
                 !schemaName.equals("ResponseDtoString")
             );

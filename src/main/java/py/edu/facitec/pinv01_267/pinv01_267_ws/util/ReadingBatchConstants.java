@@ -2,9 +2,9 @@ package py.edu.facitec.pinv01_267.pinv01_267_ws.util;
 
 public final class ReadingBatchConstants {
 
-  public static final String LOTE_GUARDADO = "LOTE_GUARDADO";
-  public static final String LOTE_ACTUALIZADO = "LOTE_ACTUALIZADO";
-  public static final String LOTE_INVALIDO = "LOTE_INVALIDO";
+  public static final String BATCH_STORED = "BATCH_STORED";
+  public static final String BATCH_UPDATED = "BATCH_UPDATED";
+  public static final String INVALID_BATCH = "INVALID_BATCH";
 
   private ReadingBatchConstants() {
   }

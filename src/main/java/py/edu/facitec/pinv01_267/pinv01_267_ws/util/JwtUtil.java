@@ -40,12 +40,12 @@ public class JwtUtil {
                 .compact();
     }
 
-    public String generateDeviceToken(UUID dispositivoId) {
-        if (dispositivoId == null) {
+    public String generateDeviceToken(UUID deviceId) {
+        if (deviceId == null) {
             throw new IllegalArgumentException("El id del dispositivo es obligatorio");
         }
         return Jwts.builder()
-                .subject(dispositivoId.toString())
+                .subject(deviceId.toString())
                 .claim(TokenConstants.TYPE_CLAIM, TokenConstants.DEVICE_TYPE)
                 // El jti evita que dos emisiones dentro del mismo segundo sean idénticas.
                 .id(UUID.randomUUID().toString())
@@ -100,7 +100,7 @@ public class JwtUtil {
     }
 
     /**
-     * Valida firma, expiración y tipo de dispositivo. Lanza ExpiredJwtException
+     * Valida firma, expiración y tipo de device. Lanza ExpiredJwtException
      * cuando el token venció pero su firma es válida.
      */
     public void validateDeviceToken(String token) {

@@ -206,3 +206,16 @@ La aplicación estará disponible en `http://localhost:8080`.
 Este proyecto está licenciado bajo los términos de la Licencia Pública General de GNU v3.0. Consulta [LICENSE.md](LICENSE.md) para más detalles.
 
 
+## Language and data contract (2026-12-28)
+
+**Database update:** physical tables and columns now also use English, with no
+Spanish column mappings. Existing databases must be migrated before startup;
+see [the database migration guide](docs/english-database-schema.md).
+
+The current Java domain and JSON contract use English names and abbreviated
+parameters `ph`, `do`, `ec`, `tds`, `turb`, `temp`. Spanish frontend presentation
+is independent of these identifiers. See [the shared contract](docs/data-contract.md)
+for canonical payloads, legacy request compatibility, database mappings and
+repeatable cross-project communication tests. Earlier Spanish API examples here
+remain accepted as requests; current responses use the canonical English names.
+

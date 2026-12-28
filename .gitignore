@@ -2,6 +2,8 @@
 *.env
 *.sql
 */**/*.sql
+!db/migrations/*.sql
+!src/test/resources/db/*.sql
 curl_requests/
 
 ### Default
@@ -38,3 +40,8 @@ build/
 
 ### VS Code ###
 .vscode/
+.local-artifacts/
+
+# Local change reports
+*_changes.txt
+csv_header_migration_report.json

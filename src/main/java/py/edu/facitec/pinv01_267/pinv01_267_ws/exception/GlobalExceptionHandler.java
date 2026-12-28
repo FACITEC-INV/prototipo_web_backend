@@ -16,7 +16,7 @@ public class GlobalExceptionHandler {
     return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
         ResponseDto.<String>builder()
             .success(false)
-            .response(ex.getMessage())
+            .response("ENTITY_NOT_FOUND")
             .build()
     );
   }
@@ -36,7 +36,7 @@ public class GlobalExceptionHandler {
     return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
         ResponseDto.<String>builder()
             .success(false)
-            .response("Credenciales incorrectas")
+            .response("INVALID_CREDENTIALS")
             .build()
     );
   }
@@ -56,8 +56,18 @@ public class GlobalExceptionHandler {
     return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(
         ResponseDto.<String>builder()
             .success(false)
-            .response("Error interno: " + ex.getMessage())
+            .response("INTERNAL_ERROR")
             .build()
     );
+  }
+
+  @ExceptionHandler({org.springframework.web.bind.MethodArgumentNotValidException.class,
+      org.springframework.http.converter.HttpMessageNotReadableException.class,
+      org.springframework.web.bind.MissingServletRequestParameterException.class,
+      org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
+      IllegalArgumentException.class})
+  public ResponseEntity<ResponseDto<String>> handleInvalidRequest(Exception ex) {
+    return ResponseEntity.badRequest().body(ResponseDto.<String>builder()
+        .success(false).response("INVALID_REQUEST").build());
   }
 }

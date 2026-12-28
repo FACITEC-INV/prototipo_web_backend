@@ -12,4 +12,15 @@ public class ResponseDto <T>{
   private boolean success;
   private T response;
 
+  /** Canonical payload; response is retained during the client migration. */
+  public T getData() {
+    return success ? response : null;
+  }
+
+  public ApiError getError() {
+    return success ? null : new ApiError(String.valueOf(response));
+  }
+
+  public record ApiError(String code) {}
+
 }

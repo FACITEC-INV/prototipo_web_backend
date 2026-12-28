@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import py.edu.facitec.pinv01_267.pinv01_267_ws.dto.ResponseDto;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.dto.UserDto;
-import py.edu.facitec.pinv01_267.pinv01_267_ws.sevices.UserService;
+import py.edu.facitec.pinv01_267.pinv01_267_ws.services.UserService;
 
 @RestController
 @RequestMapping("/api/admin/users")
@@ -56,20 +56,20 @@ public class UserController {
                 .response(users).build()
         );
     }
-    
+
     @DeleteMapping("/delete/{id}")
     public ResponseEntity<ResponseDto<String>> delete(@PathVariable Long id) {
-        boolean resp = userService.delete(id);
+        boolean result = userService.delete(id);
         return ResponseEntity.ok(
             ResponseDto.<String>builder()
-                    .success(resp)
+                    .success(result)
                     .response("Eliminado correctamente")
                     .build());
     }
 
     @GetMapping("/search/{term}")
     public ResponseEntity<ResponseDto<List<UserDto>>> search(@PathVariable String term) {
-        List<UserDto> result = userService.findByTem(term);
+        List<UserDto> result = userService.search(term);
         return ResponseEntity.ok(
                 ResponseDto.<List<UserDto>>builder()
                         .success(true)
