@@ -2,13 +2,16 @@
 *.env
 *.sql
 */**/*.sql
-!db/migrations/*.sql
 !src/test/resources/db/*.sql
 curl_requests/
+/db/
+/script/
+/scripts/
+/docs/
 
 ### Default
 HELP.md
-target/
+/target/
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/

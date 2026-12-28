@@ -9,7 +9,7 @@ import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 
-import py.edu.facitec.pinv01_267.pinv01_267_ws.util.TokenConstants;
+import java.util.Set;
 
 @Configuration
 public class SwaggerConfig {
@@ -35,14 +35,8 @@ public class SwaggerConfig {
   public OpenApiCustomizer hideSpecificEndpointsCustomizer() {
     return openApi -> {
       if (openApi.getPaths() != null) {
-        openApi.getPaths().keySet().removeIf(path -> path.startsWith("/api/admin/") ||
-            path.equals("/api/auth/login") ||
-            path.equals("/api/suscripciones/save") ||
-            path.equals("/api/subscriptions/save") ||
-            path.equals("/api/lecturas/add") ||
-            path.equals("/api/readings/add") ||
-            (path.startsWith("/api/sync/") && !path.equals(TokenConstants.REFRESH_PATH))
-          );
+        Set<String> publicPaths = Set.of("/api/devices/all", "/api/readings/averages");
+        openApi.getPaths().keySet().removeIf(path -> !publicPaths.contains(path));
       }
       if (openApi.getComponents() != null && openApi.getComponents().getSchemas() != null) {
         openApi.getComponents().getSchemas().keySet()
@@ -51,7 +45,6 @@ public class SwaggerConfig {
                 !schemaName.equals("ResponseDtoListDeviceDto") &&
                 !schemaName.equals("DeviceDto") &&
                 !schemaName.equals("ApiError") &&
-                !schemaName.equals("RefreshTokenRequestDto") &&
                 !schemaName.equals("ResponseDtoString")
             );
       }

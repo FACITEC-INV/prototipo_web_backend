@@ -45,11 +45,11 @@ public class SecurityConfig {
         http.csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers(HttpMethod.POST, TokenConstants.REFRESH_PATH).permitAll()
+                .requestMatchers(HttpMethod.POST, TokenConstants.REFRESH_PATH).hasAuthority(TokenConstants.ROLE_DEVICE)
                 .requestMatchers(HttpMethod.GET, "/api/sync/**").hasAuthority(TokenConstants.ROLE_DEVICE)
-                .requestMatchers(HttpMethod.POST, "/api/sync/status", "/api/lecturas/add", "/api/readings/add").hasAuthority(TokenConstants.ROLE_DEVICE)
+                .requestMatchers(HttpMethod.POST, "/api/sync/status", "/api/readings/add").hasAuthority(TokenConstants.ROLE_DEVICE)
                 .requestMatchers("/api/admin/**").authenticated()
-                .requestMatchers(HttpMethod.GET, "/api/dispositivos/all", "/api/lecturas/promedios", "/api/devices/all", "/api/readings/averages", "/api/readings/promedios").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/devices/all", "/api/readings/averages").permitAll()
                 .anyRequest().permitAll()
             );
         http.exceptionHandling(ex -> ex

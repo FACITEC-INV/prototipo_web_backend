@@ -17,7 +17,7 @@ import py.edu.facitec.pinv01_267.pinv01_267_ws.dto.ResponseDto;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.services.DeviceAdminService;
 
 @RestController
-@RequestMapping(path = {"/api/admin/devices", "/api/admin/dispositivos"})
+@RequestMapping(path = "/api/admin/devices")
 public class DeviceAdminController {
 
     @Autowired

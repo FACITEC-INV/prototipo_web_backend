@@ -12,7 +12,7 @@ import py.edu.facitec.pinv01_267.pinv01_267_ws.dto.SubscriptionDto;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.services.SubscriptionService;
 
 @RestController
-@RequestMapping(path = {"/api/subscriptions", "/api/suscripciones"})
+@RequestMapping(path = "/api/subscriptions")
 public class SubscriptionController {
 
   @Autowired

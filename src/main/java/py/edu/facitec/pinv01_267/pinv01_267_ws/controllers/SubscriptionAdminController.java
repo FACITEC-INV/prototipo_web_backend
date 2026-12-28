@@ -17,7 +17,7 @@ import py.edu.facitec.pinv01_267.pinv01_267_ws.dto.ResponseDto;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.services.SubscriptionAdminService;
 
 @RestController
-@RequestMapping(path = {"/api/admin/subscriptions", "/api/admin/suscripciones"})
+@RequestMapping(path = "/api/admin/subscriptions")
 public class SubscriptionAdminController {
 
   @Autowired

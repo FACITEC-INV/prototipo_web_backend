@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import io.jsonwebtoken.JwtException;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -77,13 +78,14 @@ public class DeviceSyncController {
   @Operation(
       summary = "Renueva el JWT de un dispositivo",
       description = "Envía el token anterior en `Authorization: Bearer <token>` y "
-          + "`{\"dispositivoId\":\"<uuid>\"}` como body. El ID debe coincidir con el "
+          + "`{\"deviceId\":\"<uuid>\"}` como body. El ID debe coincidir con el "
           + "subject del token y el dispositivo debe existir. Devuelve el nuevo JWT en `response`.")
   @ApiResponses({
       @ApiResponse(responseCode = "200", description = "Nuevo JWT devuelto en `response`"),
       @ApiResponse(responseCode = "401", description = "`success=false`, `response=TOKEN_INVALID`"),
       @ApiResponse(responseCode = "403", description = "`success=false`, `response=ACCESS_DENIED`")
   })
+  @Hidden
   @PostMapping("/refresh-token")
   public ResponseEntity<ResponseDto<String>> refreshToken(
       @Parameter(description = "JWT anterior (vigente o vencido) con firma válida", required = true,

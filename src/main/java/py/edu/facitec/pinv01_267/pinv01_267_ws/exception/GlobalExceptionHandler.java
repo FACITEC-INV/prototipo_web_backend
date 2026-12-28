@@ -11,6 +11,13 @@ import py.edu.facitec.pinv01_267.pinv01_267_ws.util.TokenConstants;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+  @ExceptionHandler({org.springframework.web.servlet.resource.NoResourceFoundException.class,
+      org.springframework.web.servlet.NoHandlerFoundException.class})
+  public ResponseEntity<ResponseDto<String>> handleMissingEndpoint(Exception ex) {
+    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ResponseDto.<String>builder()
+        .success(false).response("ENDPOINT_NOT_FOUND").build());
+  }
+
   @ExceptionHandler(EntityNotFoundException.class)
   public ResponseEntity<ResponseDto<String>> handleEntityNotFound(EntityNotFoundException ex) {
     return ResponseEntity.status(HttpStatus.NOT_FOUND).body(

@@ -22,7 +22,7 @@ import py.edu.facitec.pinv01_267.pinv01_267_ws.util.DeviceOwnershipVerifier;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.util.ReadingBatchConstants;
 
 @RestController
-@RequestMapping(path = {"/api/readings", "/api/lecturas"})
+@RequestMapping(path = "/api/readings")
 public class ReadingController {
 
   @Autowired
@@ -54,14 +54,13 @@ public class ReadingController {
    * @param day           Day of the readings (optional)
    * @return List of average readings grouped by the specified granularity
    */
-  @GetMapping({"/averages", "/promedios"})
+  @GetMapping("/averages")
   public ResponseDto<List<ReadingAverageDto>> getAverages(
-      @RequestParam(required = false) String location,
-      @RequestParam(required = false) String ubicacion,
+      @RequestParam String location,
       @RequestParam Integer year,
       @RequestParam(required = false) Integer month,
       @RequestParam(required = false) Integer day) {
-    List<ReadingAverageDto> result = readingService.getAverages(year, month, day, location != null ? location : ubicacion);
+    List<ReadingAverageDto> result = readingService.getAverages(year, month, day, location);
     return ResponseDto.<List<ReadingAverageDto>>builder()
         .success(true)
         .response(result)

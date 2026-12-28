@@ -31,11 +31,6 @@ public class JwtRequestFilter extends OncePerRequestFilter {
     private UserDetailsServiceImpl userDetailsService;
 
     @Override
-    protected boolean shouldNotFilter(@NonNull HttpServletRequest request) {
-        return localPath(request).equals(TokenConstants.REFRESH_PATH);
-    }
-
-    @Override
     protected void doFilterInternal(
             @NonNull HttpServletRequest request,
             @NonNull HttpServletResponse response,
@@ -67,7 +62,11 @@ public class JwtRequestFilter extends OncePerRequestFilter {
     }
 
     private void authenticateDevice(String jwt, HttpServletRequest request) {
-        jwtUtil.validateDeviceToken(jwt);
+        // Renewal verifies signature and DEVICE type but accepts the previous expiry.
+        // All other device operations still require an unexpired token.
+        if (!isRefreshRequest(request)) {
+            jwtUtil.validateDeviceToken(jwt);
+        }
         UUID deviceId = jwtUtil.extractDeviceId(jwt);
         UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                 deviceId.toString(),
@@ -93,7 +92,11 @@ public class JwtRequestFilter extends OncePerRequestFilter {
         String method = request.getMethod();
         return ("GET".equals(method) && path.startsWith("/api/sync/"))
             || ("POST".equals(method) && ("/api/sync/status".equals(path)
-                || "/api/lecturas/add".equals(path) || "/api/readings/add".equals(path)));
+                || "/api/readings/add".equals(path) || TokenConstants.REFRESH_PATH.equals(path)));
+    }
+
+    private boolean isRefreshRequest(HttpServletRequest request) {
+        return "POST".equals(request.getMethod()) && TokenConstants.REFRESH_PATH.equals(localPath(request));
     }
 
     private String localPath(HttpServletRequest request) {

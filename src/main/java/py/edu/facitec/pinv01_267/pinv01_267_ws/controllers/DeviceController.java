@@ -13,7 +13,7 @@ import py.edu.facitec.pinv01_267.pinv01_267_ws.dto.ResponseDto;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.services.DeviceService;
 
 @RestController
-@RequestMapping(path = {"/api/devices", "/api/dispositivos"})
+@RequestMapping(path = "/api/devices")
 public class DeviceController {
 
   @Autowired
