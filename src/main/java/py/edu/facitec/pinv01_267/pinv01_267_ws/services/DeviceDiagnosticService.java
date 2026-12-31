@@ -3,6 +3,7 @@ package py.edu.facitec.pinv01_267.pinv01_267_ws.services;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.Objects;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -49,10 +50,18 @@ public class DeviceDiagnosticService {
       UUID deviceId = dto.getDeviceUuid();
       if (deviceId == null)
         throw new EntityNotFoundException("Id del dispositivo inválido.");
-      Device device = deviceRepository.findById(deviceId)
+      var qualityEvent = dto.getDiagnostic() == null ? null : dto.getDiagnostic().getQualityEvent();
+      Device device = (qualityEvent == null ? deviceRepository.findById(deviceId)
+          : deviceRepository.findByIdForUpdate(deviceId))
           .orElseThrow(
               () -> new EntityNotFoundException(
                   "No se encontró el dispositivo con el id = " + deviceId));
+      if (qualityEvent != null) {
+        var previous = diagnosticRepository.findByDevice_IdAndQualityEventId(deviceId, qualityEvent.getEventId());
+        if (previous.isPresent()) {
+          return Objects.equals(previous.get().getQualityEvent(), qualityEvent);
+        }
+      }
       DeviceDiagnostic diagnostic = dto.toEntity();
       diagnostic.setDevice(device);
       diagnosticRepository.save(diagnostic);

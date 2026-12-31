@@ -1,6 +1,7 @@
 package py.edu.facitec.pinv01_267.pinv01_267_ws.controllers;
 
 import java.util.UUID;
+import jakarta.validation.Valid;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -61,7 +62,7 @@ public class DeviceSyncController {
 
   @PostMapping("/status")
   public ResponseEntity<ResponseDto<Boolean>> setStatus(
-      @RequestBody DeviceDiagnosticRequestDto dto, Authentication authentication) {
+      @Valid @RequestBody DeviceDiagnosticRequestDto dto, Authentication authentication) {
     verifier.verify(authentication, String.valueOf(dto.getDeviceUuid()));
     Boolean result = diagnosticService.save(dto);
     return ResponseEntity.ok(

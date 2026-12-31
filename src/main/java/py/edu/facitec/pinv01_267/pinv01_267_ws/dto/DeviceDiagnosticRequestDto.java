@@ -3,6 +3,8 @@ package py.edu.facitec.pinv01_267.pinv01_267_ws.dto;
 import com.fasterxml.jackson.annotation.JsonAlias;
 
 import java.util.UUID;
+import jakarta.validation.Valid;
+import py.edu.facitec.pinv01_267.pinv01_267_ws.model.QualityDiagnosticEvent;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
@@ -27,6 +29,7 @@ public class DeviceDiagnosticRequestDto {
 
   @JsonAlias("diagnostico")
 
+  @Valid
   private DiagnosticDetailDto diagnostic;
 
   // --- CLASES INTERNAS ---
@@ -37,6 +40,8 @@ public class DeviceDiagnosticRequestDto {
     private ItemDto disk;
     private ItemDto power;
     private ItemDto arduino;
+    @Valid
+    private QualityDiagnosticEvent qualityEvent;
   }
 
   @Data
@@ -57,6 +62,10 @@ public class DeviceDiagnosticRequestDto {
       entity.setDisk(mapToDiagnosticItem(this.diagnostic.getDisk()));
       entity.setPower(mapToDiagnosticItem(this.diagnostic.getPower()));
       entity.setArduino(mapToDiagnosticItem(this.diagnostic.getArduino()));
+      entity.setQualityEvent(this.diagnostic.getQualityEvent());
+      if (this.diagnostic.getQualityEvent() != null) {
+        entity.setQualityEventId(this.diagnostic.getQualityEvent().getEventId());
+      }
     }
 
     return entity;
@@ -75,6 +84,7 @@ public class DeviceDiagnosticRequestDto {
     detail.setDisk(mapToItemDto(entity.getDisk()));
     detail.setPower(mapToItemDto(entity.getPower()));
     detail.setArduino(mapToItemDto(entity.getArduino()));
+    detail.setQualityEvent(entity.getQualityEvent());
 
     dto.setDiagnostic(detail);
     return dto;

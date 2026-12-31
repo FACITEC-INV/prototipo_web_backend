@@ -58,3 +58,8 @@ csv_header_migration_report.json
 !/docs/
 /docs/*
 !/docs/partial-reading-synchronization.md
+
+# Track the quality diagnostic migration only
+!/scripts/
+/scripts/*
+!/scripts/add-quality-diagnostics.sql

@@ -1,6 +1,10 @@
 package py.edu.facitec.pinv01_267.pinv01_267_ws.model;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+import jakarta.persistence.UniqueConstraint;
 
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.AttributeOverrides;
@@ -21,7 +25,8 @@ import lombok.Data;
 
 @Data
 @Entity
-@Table(name = "device_diagnostics")
+@Table(name = "device_diagnostics", uniqueConstraints = @UniqueConstraint(
+    name = "uq_device_diagnostics_quality_event", columnNames = {"device_id", "quality_event_id"}))
 public class DeviceDiagnostic {
   @Id
   @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "device_diagnostics_seq")
@@ -34,6 +39,13 @@ public class DeviceDiagnostic {
 
   @Column(nullable = false)
   private LocalDateTime measuredAt;
+
+  @Column(name = "quality_event_id")
+  private UUID qualityEventId;
+
+  @JdbcTypeCode(SqlTypes.JSON)
+  @Column(name = "quality_event", columnDefinition = "jsonb")
+  private QualityDiagnosticEvent qualityEvent;
 
   @Embedded
   @AttributeOverrides({

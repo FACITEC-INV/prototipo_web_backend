@@ -219,7 +219,74 @@ Legacy Spanish route aliases and the `ubicacion` query parameter were removed;
 use `/api/devices`, `/api/readings`, `/api/subscriptions` and `location`.
 The refresh endpoint is hidden from public OpenAPI and requires a verified
 device credential; signed expired credentials are accepted only for renewal.
-Directories `db/`, `scripts/`, `docs/` and the `target/` build stay local and are
+Most deployment files in `db/` and `scripts/`, and the `target/` build stay local and are
 excluded from Git. Payload aliases remain readable for immutable historical
 batches; this does not expose legacy endpoint routes.
 
+
+## Reading synchronization
+
+POST `/api/readings/add` accepts `deviceId`, `batchId` and 1–1000 `readings`,
+each with its original UUID in `id`, `measuredAt`, and nullable abbreviated
+measurements. Valid readings commit individually. The response contains
+`data.batchId` and only `data.rejectedIds`; an empty list confirms all members.
+Identical retries are deduplicated by `(device_id, source_id)` in `readings`;
+conflicting content under an existing UUID is rejected without overwriting.
+Invalid envelopes, unidentified/duplicate member UUIDs and authorization
+failures reject the request. Infrastructure failures remain retryable.
+
+Existing installations require `db/migrations/20261231_reading_source_id.sql`.
+Historical rows keep their original values and a null source ID. No auxiliary
+validation table or alternative ingestion endpoint is used. M2 marks rejected
+originals `is_corrupt=true` and continues with other pending readings.
+
+For an older Spanish physical schema, first apply the existing
+`db/migrations/V20261228__english_schema.sql` to the intended schema after
+stopping writers and taking a backup. Technical names use English and retain
+`ph`, `do`, `ec`, `tds`, `turb`, `temp`; units are pH, mg/L, uS/cm, ppm, NTU,
+and degC as appropriate. Missing measurements remain null; zero is valid.
+
+## Quality diagnostics
+
+POST `/api/sync/status` retains its device JWT and ownership checks. Alongside
+hardware diagnostics, `diagnostic.qualityEvent` accepts one structured event:
+`eventId`, `readingId`, `observedAt`, `evaluatedAt`, `parameter`, `test`,
+`transition`, `value`, `unit`, `threshold`, and `flag`.
+
+Parameters are `ph`, `ec`, `do`, `temp`, `turb`; tests are `gross_range`, `spike`,
+`flat_line`. Transitions are `anomaly`, `severity_change` (flag 3/4), or
+`recovery` (flag 1). Times include an offset. Malformed inputs return 400;
+missing credentials return 401, and another device ID returns 403.
+The existing acknowledgment requires `success=true` and `data=true`.
+
+The existing `device_diagnostics` table adds JSONB `quality_event` and UUID
+`quality_event_id`, unique per device. Repeating an identical event confirms
+it without reinsertion; conflicting content under its UUID returns a negative
+acknowledgment. Original measurements and hardware-critical email behavior
+are unchanged. No new server table or endpoint is introduced.
+
+Before starting the upgraded backend on an existing database, run:
+
+```sh
+psql -h HOST -U USER -d DATABASE -v ON_ERROR_STOP=1 -f scripts/add-quality-diagnostics.sql
+```
+
+The migration is transactional, repeatable and preserves existing rows.
+M2 queues incidents and recoveries, suppresses persistent repetitions, and
+retries failures with the same UUID and exponential backoff (5–300 seconds).
+Individual QC flags remain local; the measurement synchronization JSON is
+unchanged. Automatic publication remains disabled on Windows/in experimental
+mode, while normal Linux operation can enable it through M2 configuration.
+
+Five JSON/validation and six HTTP/PostgreSQL tests passed, including the real
+M2 sender, recovery, concurrent duplicate retries and original-data preservation.
+Eighteen other integration tests were not activated. For the dedicated tests,
+use an independent database and the contract profile (which uses create-drop):
+
+```sh
+./mvnw -Dquality.integration=true -Dspring.config.location=classpath:application-contract.properties -Dspring.datasource.url=jdbc:postgresql://127.0.0.1:55449/water_quality_test test
+```
+
+Set `quality.pi` to the M2 repository path if needed. On Windows use `mvnw.cmd`.
+Never target an existing experiment or production database with these tests.
+No deployment, production migration or physical experiment was performed.
