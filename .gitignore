@@ -48,3 +48,13 @@ build/
 # Local change reports
 *_changes.txt
 csv_header_migration_report.json
+
+# Track only the new partial synchronization deployment files
+!/db/
+/db/*
+!/db/migrations/
+/db/migrations/*
+!/db/migrations/20261231_partial_reading_receipts.sql
+!/docs/
+/docs/*
+!/docs/partial-reading-synchronization.md

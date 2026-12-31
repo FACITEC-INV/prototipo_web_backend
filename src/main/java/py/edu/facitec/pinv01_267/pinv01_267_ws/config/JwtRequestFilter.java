@@ -92,7 +92,8 @@ public class JwtRequestFilter extends OncePerRequestFilter {
         String method = request.getMethod();
         return ("GET".equals(method) && path.startsWith("/api/sync/"))
             || ("POST".equals(method) && ("/api/sync/status".equals(path)
-                || "/api/readings/add".equals(path) || TokenConstants.REFRESH_PATH.equals(path)));
+                || "/api/readings/add".equals(path)
+                || TokenConstants.REFRESH_PATH.equals(path)));
     }
 
     private boolean isRefreshRequest(HttpServletRequest request) {

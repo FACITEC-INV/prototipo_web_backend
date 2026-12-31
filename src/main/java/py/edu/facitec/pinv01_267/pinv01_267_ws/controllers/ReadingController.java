@@ -1,7 +1,8 @@
 package py.edu.facitec.pinv01_267.pinv01_267_ws.controllers;
 
 import java.util.List;
-import jakarta.validation.Valid;
+import java.util.Map;
+import com.fasterxml.jackson.databind.JsonNode;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -13,13 +14,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import py.edu.facitec.pinv01_267.pinv01_267_ws.dto.ReadingBatchRequest;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.dto.ReadingAverageDto;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.dto.ResponseDto;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.exception.BadRequestException;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.services.ReadingService;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.util.DeviceOwnershipVerifier;
-import py.edu.facitec.pinv01_267.pinv01_267_ws.util.ReadingBatchConstants;
 
 @RestController
 @RequestMapping(path = "/api/readings")
@@ -29,21 +28,20 @@ public class ReadingController {
   ReadingService readingService;
 
   @Autowired
+  py.edu.facitec.pinv01_267.pinv01_267_ws.services.PartialReadingService partialReadingService;
+
+  @Autowired
   DeviceOwnershipVerifier verifier;
 
   @PostMapping("/add")
-  public ResponseEntity<ResponseDto<String>> add(
-      @Valid @RequestBody ReadingBatchRequest request, Authentication authentication) {
-    if (request == null) {
-      throw new BadRequestException(ReadingBatchConstants.INVALID_BATCH);
+  public ResponseEntity<Map<String, Object>> add(
+      @RequestBody JsonNode body, Authentication authentication) {
+    if (body == null || !body.isObject()) {
+      throw new BadRequestException("INVALID_REQUEST");
     }
-    verifier.verify(authentication, request.getDeviceId());
-    String status = readingService.addService(request);
-    return ResponseEntity.ok(
-        ResponseDto.<String>builder()
-            .success(true)
-            .response(status)
-            .build());
+    verifier.verify(authentication, body.path("deviceId").asText());
+    var result = partialReadingService.add(body);
+    return ResponseEntity.ok(Map.of("success", true, "data", result));
   }
 
   /**
