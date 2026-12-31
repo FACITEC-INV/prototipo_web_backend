@@ -47,14 +47,18 @@ public class PartialReadingService {
       } catch (JsonProcessingException | IllegalArgumentException ex) {
         reason = "INVALID_READING";
       }
+      if (reason != null) {
+        rejected.add(id);
+        continue;
+      }
       boolean accepted;
       try {
-        accepted = writer.write(deviceId, batchId, id, row, dto, reason);
+        accepted = writer.write(deviceId, batchId, id, dto);
       } catch (RuntimeException ex) {
-        // Only definite row-data SQL errors may be recorded as rejection.
+        // Only definite row-data SQL errors may be returned as rejection.
         // Availability, locking, schema and unknown errors remain retryable HTTP errors.
         if (!dataFailure(ex)) throw ex;
-        accepted = writer.write(deviceId, batchId, id, row, null, "DATABASE_DATA_CONSTRAINT");
+        accepted = false;
       }
       if (!accepted) rejected.add(id);
     }

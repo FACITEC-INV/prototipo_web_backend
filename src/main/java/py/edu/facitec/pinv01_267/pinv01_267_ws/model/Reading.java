@@ -14,12 +14,14 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.Data;
 
 @Data
 @Entity
 @Table(
   name = "readings",
+  uniqueConstraints = @UniqueConstraint(name = "uq_readings_device_source", columnNames = {"device_id", "source_id"}),
   indexes = {
     @Index(name = "idx_readings_measured_at", columnList = "measured_at"),
     @Index(name = "idx_readings_device", columnList = "device_id"),
@@ -36,6 +38,9 @@ public class Reading {
   private Device device;
 
   private UUID batchId;
+
+  @Column(name = "source_id")
+  private UUID sourceId;
 
   private Double ph;
   @Column(name = "\"do\"")

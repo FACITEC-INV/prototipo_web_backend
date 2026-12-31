@@ -54,7 +54,7 @@ csv_header_migration_report.json
 /db/*
 !/db/migrations/
 /db/migrations/*
-!/db/migrations/20261231_partial_reading_receipts.sql
+!/db/migrations/20261231_reading_source_id.sql
 !/docs/
 /docs/*
 !/docs/partial-reading-synchronization.md

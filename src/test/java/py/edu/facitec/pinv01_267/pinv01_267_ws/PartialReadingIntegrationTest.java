@@ -79,6 +79,7 @@ class PartialReadingIntegrationTest {
     assertThat(count()).isEqualTo(2);
     assertThat(post(body)).isEqualTo(first);
     assertThat(count()).isEqualTo(2);
+    assertThat(jdbc.queryForObject("SELECT to_regclass('reading_receipts') IS NULL", Boolean.class)).isTrue();
     assertThat(post(batch(row())).get("rejectedIds").isEmpty()).isTrue();
     assertThat(count()).isEqualTo(3);
   }
@@ -156,9 +157,53 @@ class PartialReadingIntegrationTest {
       assertThat(done).isTrue();
       assertThat(process.exitValue()).as(java.nio.file.Files.readString(logfile)).isZero();
       assertThat(count()).isEqualTo(3);
-      assertThat(jdbc.queryForObject("SELECT count(*) FROM reading_receipts WHERE device_id=?", Integer.class, device.getId())).isEqualTo(4);
+      assertThat(jdbc.queryForObject("SELECT count(*) FROM readings WHERE device_id=? AND source_id IS NOT NULL", Integer.class, device.getId())).isEqualTo(3);
     } finally {
       jdbc.execute("ALTER TABLE readings DROP CONSTRAINT partial_test_turb");
+    }
+  }
+
+  @Test void concurrentRetransmissionsDoNotDuplicateReadings() throws Exception {
+    var body = batch(row(), row());
+    var first = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+      try { return post(body); } catch (Exception ex) { throw new RuntimeException(ex); }
+    });
+    var second = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+      try { return post(body); } catch (Exception ex) { throw new RuntimeException(ex); }
+    });
+    assertThat(first.get(15, java.util.concurrent.TimeUnit.SECONDS).get("rejectedIds").isEmpty()).isTrue();
+    assertThat(second.get(15, java.util.concurrent.TimeUnit.SECONDS).get("rejectedIds").isEmpty()).isTrue();
+    assertThat(count()).isEqualTo(2);
+  }
+
+  @Test void migrationPreservesExistingReadingsAndEnforcesSourceIdentity() throws Exception {
+    String schema = "source_migration_" + UUID.randomUUID().toString().replace("-", "");
+    try (var connection = java.sql.DriverManager.getConnection(
+        "jdbc:postgresql://127.0.0.1:55447/water_partial_test", "water_test", "local_test_only");
+         var sql = connection.createStatement()) {
+      sql.execute("CREATE SCHEMA " + schema);
+      try {
+        sql.execute("SET search_path TO " + schema);
+        sql.execute("CREATE TABLE readings(id bigint PRIMARY KEY, device_id uuid, ph double precision, measured_at timestamp)");
+        sql.execute("INSERT INTO readings VALUES(1,'00000000-0000-0000-0000-000000000001',7.25,'2026-12-31 12:00:00.123456')");
+        String migration = java.nio.file.Files.readString(java.nio.file.Path.of("db/migrations/20261231_reading_source_id.sql"));
+        sql.execute(migration);
+        sql.execute(migration); // Reapplying the migration changes no measurements.
+        try (var rows = sql.executeQuery("SELECT id,ph,measured_at,source_id FROM readings")) {
+          assertThat(rows.next()).isTrue();
+          assertThat(rows.getLong(1)).isEqualTo(1);
+          assertThat(rows.getDouble(2)).isEqualTo(7.25);
+          assertThat(rows.getTimestamp(3).toLocalDateTime()).isEqualTo(java.time.LocalDateTime.parse("2026-12-31T12:00:00.123456"));
+          assertThat(rows.getObject(4)).isNull();
+          assertThat(rows.next()).isFalse();
+        }
+        sql.execute("UPDATE readings SET source_id='00000000-0000-0000-0000-000000000002'");
+        var error = Assertions.assertThrows(java.sql.SQLException.class, () -> sql.execute(
+            "INSERT INTO readings(id,device_id,source_id) VALUES(2,'00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002')"));
+        assertThat(error.getSQLState()).isEqualTo("23505");
+      } finally {
+        sql.execute("DROP SCHEMA " + schema + " CASCADE");
+      }
     }
   }
 }

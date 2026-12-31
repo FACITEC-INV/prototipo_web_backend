@@ -1,6 +1,7 @@
 package py.edu.facitec.pinv01_267.pinv01_267_ws.repository;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -12,6 +13,9 @@ import py.edu.facitec.pinv01_267.pinv01_267_ws.dto.ReadingAverageDto;
 import py.edu.facitec.pinv01_267.pinv01_267_ws.model.Reading;
 
 public interface ReadingRepository extends JpaRepository<Reading, Long> {
+
+  Optional<Reading> findByDeviceIdAndSourceId(UUID deviceId, UUID sourceId);
+  boolean existsByDeviceIdAndBatchIdAndSourceIdIsNull(UUID deviceId, UUID batchId);
 
   @Query("SELECT COUNT(l) FROM Reading l " +
           "WHERE l.device.id = :deviceId AND l.batchId = :batchId")
